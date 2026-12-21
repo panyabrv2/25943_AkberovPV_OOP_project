@@ -1,0 +1,87 @@
+classDiagram
+direction TB
+class QMainWindow
+class Window {
+  -Tournament cup_
+  -bool demoMode_
+  -saveMatch()
+  -change()
+  -refresh()
+}
+class Tournament {
+  -RuleKind kind_
+  -shared_ptr~ScoringRules~ rules_
+  -Id nextId_
+  +addParticipant(name) Id
+  +generateSchedule()
+  +setResult(id, score)
+  +clearResult(id)
+  +standings() vector~Standing~
+}
+class Participant {
+  +Id id
+  +wstring name
+}
+class Match {
+  +Id id
+  +int round
+  +Id home
+  +Id away
+  +wstring time
+  +optional~Score~ score
+}
+class Score {
+  -int home_
+  -int away_
+  +Score(home, away)
+  +home() int
+  +away() int
+}
+class Standing {
+  +Participant participant
+  +int wins
+  +int draws
+  +int losses
+  +int points
+  +played() int
+  +difference() int
+}
+class TournamentStore {
+  -path path_
+  +load() Tournament
+  +save(cup)
+}
+class ScoringRules {
+  <<abstract>>
+  +points(score)
+  +winPoints()* int
+}
+class PointsRules["PointsRules<2> / PointsRules<3>"]
+PointsRules : -winPoints() int
+class ReportBuilder {
+  <<abstract>>
+  +begin(cup)*
+  +addStanding(position, row)*
+  +beginSchedule()*
+  +addMatch(match, home, away)*
+  +finish()* string
+}
+class TextReportBuilder
+class HtmlReportBuilder
+QMainWindow <|-- Window
+Window "1" *-- "1" Tournament : текущая модель
+Window ..> TournamentStore : сохраняет
+Window ..> HtmlReportBuilder : формирует HTML
+TournamentStore ..> Tournament : загружает и сохраняет
+Tournament "1" *-- "0..32" Participant
+Tournament "1" *-- "0..496" Match
+Match "0..31" --> "1" Participant : хозяин по ID
+Match "0..31" --> "1" Participant : гость по ID
+Match "1" *-- "0..1" Score
+Tournament ..> Standing : вычисляет
+Standing "1" *-- "1" Participant : копия
+Tournament --> "1" ScoringRules : shared_ptr на const
+ScoringRules <|-- PointsRules
+ReportBuilder <|-- TextReportBuilder
+ReportBuilder <|-- HtmlReportBuilder
+ReportBuilder ..> Tournament : читает
